@@ -27,11 +27,18 @@ describe("CareWindowCard", () => {
       screen.getByText("Care & Priority Window ends on 24 Dec, 9:00 PM IST.")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Hosting & database remain active for the 1-year term.")
+      screen.queryByText(
+        "Hosting & database remain active for the 1-year term."
+      )
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "After this window, peak-time/live maintenance, traffic-spike handling, security updates, and priority support are no longer included (moves to standard/unmanaged)."
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "After this window, peak-time/live maintenance and priority support are no longer included (moves to standard/unmanaged)."
+        "Without active maintenance, high traffic may cause slowdowns or downtime, and ongoing security/compliance monitoring becomes the site owner's responsibility."
       )
     ).toBeInTheDocument();
 

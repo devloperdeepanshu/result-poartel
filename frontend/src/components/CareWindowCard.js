@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock3, ShieldAlert, Server, X } from "lucide-react";
+import { Clock3, ShieldAlert, X } from "lucide-react";
 import {
   CARE_CARD_DISMISSED_KEY,
   CARE_WINDOW_EXPIRY_ISO,
@@ -125,17 +125,15 @@ function CareWindowCard({
           </div>
 
           <div className="space-y-2 pl-0 text-sm leading-6 sm:pl-7">
-            <p className="flex items-start gap-2 font-medium text-slate-800">
-              <Server
-                size={16}
-                className="mt-1 shrink-0 text-emerald-700"
-                aria-hidden="true"
-              />
-              <span>Hosting &amp; database remain active for the 1-year term.</span>
+            <p className="font-medium text-slate-800">
+              After this window, peak-time/live maintenance, traffic-spike
+              handling, security updates, and priority support are no longer
+              included (moves to standard/unmanaged).
             </p>
             <p className="text-slate-600">
-              After this window, peak-time/live maintenance and priority support
-              are no longer included (moves to standard/unmanaged).
+              Without active maintenance, high traffic may cause slowdowns or
+              downtime, and ongoing security/compliance monitoring becomes the
+              site owner&apos;s responsibility.
             </p>
           </div>
         </div>
