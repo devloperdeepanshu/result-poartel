@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import AdminLayout from "../layouts/AdminLayout";
+import CareWindowCard from "../components/CareWindowCard";
 import api from "../services/api";
 
 function AdminDashboard() {
@@ -224,6 +225,8 @@ function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="mx-auto max-w-7xl space-y-8">
+        <CareWindowCard />
+
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">
