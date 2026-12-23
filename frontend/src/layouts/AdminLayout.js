@@ -7,18 +7,12 @@ import {
   LogOut,
   ExternalLink,
 } from "lucide-react";
-import { CARE_CARD_DISMISSED_KEY } from "../config/careWindow";
 
 function AdminLayout({ children }) {
   const navigate = useNavigate();
 
   function handleLogout() {
     localStorage.removeItem("adminToken");
-    try {
-      sessionStorage.removeItem(CARE_CARD_DISMISSED_KEY);
-    } catch {
-      // Ignore storage errors
-    }
     navigate("/admin/login");
   }
 

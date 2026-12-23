@@ -1,10 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import CareWindowCard from "./CareWindowCard";
-import { CARE_CARD_DISMISSED_KEY } from "../config/careWindow";
 
 describe("CareWindowCard", () => {
   beforeEach(() => {
-    window.sessionStorage.clear();
     jest.useFakeTimers();
   });
 
@@ -85,25 +83,17 @@ describe("CareWindowCard", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("dismisses for the current session and stays hidden on remount", () => {
+  test("is sticky and has no dismiss button", () => {
     jest.setSystemTime(new Date("2026-12-24T12:00:00+05:30"));
 
-    const { unmount } = render(<CareWindowCard enabled={true} />);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /dismiss care window notice/i })
-    );
-
-    expect(window.sessionStorage.getItem(CARE_CARD_DISMISSED_KEY)).toBe("true");
-    expect(
-      screen.queryByRole("region", { name: /care and priority window status/i })
-    ).not.toBeInTheDocument();
-
-    unmount();
-
     render(<CareWindowCard enabled={true} />);
+
+    const card = screen.getByRole("region", {
+      name: /care and priority window status/i,
+    });
+    expect(card).toHaveClass("sticky", "z-30");
     expect(
-      screen.queryByRole("region", { name: /care and priority window status/i })
+      screen.queryByRole("button", { name: /dismiss/i })
     ).not.toBeInTheDocument();
   });
 });

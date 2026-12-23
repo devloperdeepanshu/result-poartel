@@ -7,5 +7,3 @@ export const CARE_WINDOW_EXPIRY_ISO = "2026-12-24T21:00:00+05:30";
 
 export const CARE_WINDOW_RENEWED =
   process.env.REACT_APP_CARE_WINDOW_RENEWED === "true";
-
-export const CARE_CARD_DISMISSED_KEY = "adminCareCardDismissed";

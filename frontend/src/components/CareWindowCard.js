@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Clock3, ShieldAlert, X } from "lucide-react";
+import { Clock3, ShieldAlert } from "lucide-react";
 import {
-  CARE_CARD_DISMISSED_KEY,
   CARE_WINDOW_EXPIRY_ISO,
   CARE_WINDOW_RENEWED,
   SHOW_ADMIN_CARE_CARD,
@@ -9,20 +8,11 @@ import {
 
 const MAX_TIMEOUT_MS = 2147483647;
 
-function isDismissedThisSession() {
-  try {
-    return window.sessionStorage.getItem(CARE_CARD_DISMISSED_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
 function CareWindowCard({
   enabled = SHOW_ADMIN_CARE_CARD,
   expiryIso = CARE_WINDOW_EXPIRY_ISO,
   isRenewed = CARE_WINDOW_RENEWED,
 }) {
-  const [dismissed, setDismissed] = useState(isDismissedThisSession);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const expiryMs = new Date(expiryIso).getTime();
@@ -30,7 +20,7 @@ function CareWindowCard({
     !Number.isNaN(expiryMs) && nowMs >= expiryMs && !isRenewed;
 
   useEffect(() => {
-    if (!enabled || dismissed || isRenewed || Number.isNaN(expiryMs)) {
+    if (!enabled || isRenewed || Number.isNaN(expiryMs)) {
       return undefined;
     }
 
@@ -46,19 +36,10 @@ function CareWindowCard({
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [dismissed, enabled, expiryMs, isRenewed, nowMs]);
+  }, [enabled, expiryMs, isRenewed, nowMs]);
 
-  if (!enabled || isRenewed || dismissed) {
+  if (!enabled || isRenewed) {
     return null;
-  }
-
-  function handleDismiss() {
-    try {
-      window.sessionStorage.setItem(CARE_CARD_DISMISSED_KEY, "true");
-    } catch {
-      // Ignore storage failures so dismissal still works in memory
-    }
-    setDismissed(true);
   }
 
   const cardTheme = isExpired
@@ -87,19 +68,9 @@ function CareWindowCard({
     <section
       aria-label="Care and Priority Window Status"
       data-status={isExpired ? "expired" : "active"}
-      className={`relative rounded-2xl border border-l-4 bg-white p-5 shadow-soft sm:p-6 ${cardTheme.wrapper}`}
+      className={`sticky top-3 z-30 max-h-[38vh] overflow-y-auto rounded-2xl border border-l-4 bg-white p-4 shadow-card sm:top-4 sm:max-h-none sm:overflow-visible sm:p-5 ${cardTheme.wrapper}`}
     >
-      <button
-        type="button"
-        onClick={handleDismiss}
-        aria-label="Dismiss care window notice"
-        title="Dismiss for this session"
-        className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
-      >
-        <X size={18} />
-      </button>
-
-      <div className="grid gap-6 pr-8 lg:grid-cols-[1.35fr_0.95fr] lg:items-center lg:pr-10">
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.95fr] lg:items-center lg:gap-6">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
