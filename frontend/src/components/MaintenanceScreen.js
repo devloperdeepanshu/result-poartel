@@ -67,7 +67,7 @@ function MaintenanceScreen({ state, onRetry, retrying }) {
   const StatusIcon = isGateway ? ServerOff : Lock;
   const message =
     state?.message ||
-    "We're currently performing maintenance. Refreshing in 1–2 minutes.";
+    "Server is down for priority maintenance. Restarting server in 1 min.";
 
   return (
     <div
@@ -141,13 +141,13 @@ function MaintenanceScreen({ state, onRetry, retrying }) {
           id="maintenance-heading"
           className="mt-6 text-2xl font-black uppercase tracking-tight text-white sm:text-4xl"
         >
-          {isGateway ? "Server Down" : "Site Locked"}
+          Server Down
         </h1>
 
         <p className="mt-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-red-400 sm:text-sm">
           {isGateway
-            ? "Connection Unavailable"
-            : "Maintenance Mode Active"}
+            ? "Connection Unavailable — Restarting"
+            : "Restarting Server in 1 Min"}
         </p>
 
         <p className="mx-auto mt-4 max-w-md rounded-2xl border border-red-500/30 bg-red-950/50 px-4 py-3.5 text-sm font-medium leading-6 text-red-50 sm:text-base">
@@ -165,7 +165,7 @@ function MaintenanceScreen({ state, onRetry, retrying }) {
               aria-hidden="true"
               className="h-3 w-3 rounded-full border-2 border-red-500/30 border-t-red-400 motion-safe:animate-spin"
             />
-            {isGateway ? "Reconnecting..." : "Refreshing in 1–2 min"}
+            {isGateway ? "Reconnecting..." : "Restarting in 1 min..."}
           </span>
 
           {remainingMs !== null && remainingMs > 0 && (

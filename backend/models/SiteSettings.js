@@ -17,14 +17,13 @@ const siteSettingsSchema = new mongoose.Schema(
     },
     message: {
       type: String,
-      default:
-        "We're currently performing maintenance. Refreshing in 1–2 minutes.",
+      default: "Server is down for priority maintenance. Restarting server in 1 min.",
       trim: true,
       maxlength: 300,
     },
     estimatedMinutes: {
       type: Number,
-      default: 2,
+      default: 1,
       min: 1,
       max: 1440,
     },

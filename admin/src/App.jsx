@@ -22,6 +22,7 @@ const PUBLIC_PAGES = [
 
 const DURATION_OPTIONS = [
   { value: "", label: "Manual (until turned off)" },
+  { value: "1", label: "1 minute" },
   { value: "2", label: "2 minutes" },
   { value: "5", label: "5 minutes" },
   { value: "15", label: "15 minutes" },
@@ -46,9 +47,9 @@ function App() {
 
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState(
-    "We're currently performing maintenance. Refreshing in 1–2 minutes."
+    "Server is down for priority maintenance. Restarting server in 1 min."
   );
-  const [durationMinutes, setDurationMinutes] = useState("2");
+  const [durationMinutes, setDurationMinutes] = useState("1");
   const [scope, setScope] = useState("all");
   const [affectedPaths, setAffectedPaths] = useState(["/", "/results", "/monthly"]);
   const [expiresAt, setExpiresAt] = useState(null);
@@ -72,7 +73,7 @@ function App() {
         setActive(Boolean(m.active));
         setMessage(
           m.message ||
-            "We're currently performing maintenance. Refreshing in 1–2 minutes."
+            "Server is down for priority maintenance. Restarting server in 1 min."
         );
         setScope(m.scope === "selected" ? "selected" : "all");
         setAffectedPaths(
@@ -358,7 +359,7 @@ function App() {
                 maxLength={300}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="We're currently performing maintenance. Refreshing in 1–2 minutes."
+                placeholder="Server is down for priority maintenance. Restarting server in 1 min."
                 className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-brand-400"
               />
               <p className="text-right text-[11px] text-slate-500">

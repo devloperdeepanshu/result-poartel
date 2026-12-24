@@ -1,14 +1,14 @@
 import SiteSettings, { ALLOWED_PATHS } from "../models/SiteSettings.js";
 
 const DEFAULT_MESSAGE =
-  "We're currently performing maintenance. Refreshing in 1–2 minutes.";
+  "Server is down for priority maintenance. Restarting server in 1 min.";
 
 function formatMaintenanceResponse(doc, active) {
   return {
     active,
     maintenanceEnabled: Boolean(doc?.maintenanceEnabled && active),
     message: doc?.message || DEFAULT_MESSAGE,
-    estimatedMinutes: doc?.estimatedMinutes || 2,
+    estimatedMinutes: doc?.estimatedMinutes || 1,
     scope: doc?.scope || "all",
     affectedPaths:
       Array.isArray(doc?.affectedPaths) && doc.affectedPaths.length > 0
@@ -29,7 +29,7 @@ export async function getOrCreateSettings() {
           key: "global",
           maintenanceEnabled: false,
           message: DEFAULT_MESSAGE,
-          estimatedMinutes: 2,
+          estimatedMinutes: 1,
           scope: "all",
           affectedPaths: ALLOWED_PATHS,
           expiresAt: null,
