@@ -26,7 +26,7 @@ const extraOrigins = (process.env.ALLOWED_ORIGINS || "")
 
 const allowedOrigins = [
   "http://localhost:3000",
-  "http://localhost:3001",
+  "https://result-poartel-admin.onrender.com",
   "http://localhost:3002",
   "http://localhost:5173",
   "https://a7satta.site",
