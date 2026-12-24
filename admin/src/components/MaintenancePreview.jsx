@@ -1,53 +1,74 @@
-import { Wrench, RefreshCw, Clock3 } from "lucide-react";
+import { Lock, RefreshCw, Clock3, AlertOctagon } from "lucide-react";
 
 function MaintenancePreview({ message, durationMinutes }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-6 text-center">
+    <div className="relative overflow-hidden rounded-2xl border-2 border-red-600/80 bg-[#090203] p-6 text-center">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20"
+        className="pointer-events-none absolute inset-0 opacity-30"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(250,204,21,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(250,204,21,0.16) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
+            "linear-gradient(to right, rgba(220,38,38,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(220,38,38,0.28) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(-45deg, #dc2626, #dc2626 10px, #1f0507 10px, #1f0507 20px)",
         }}
       />
 
-      <div className="relative z-10 mx-auto max-w-sm rounded-2xl border border-white/10 bg-slate-900/90 p-5">
-        <p className="text-sm font-extrabold">
-          Result<span className="text-brand-400">Board</span>
+      <div className="relative z-10 mx-auto max-w-sm rounded-2xl border border-red-600/70 bg-[#120406]/95 p-5 shadow-[0_0_50px_-10px_rgba(220,38,38,0.65)]">
+        <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-red-200">
+          <AlertOctagon size={13} className="text-red-500" />
+          Result<span className="text-red-500">Board</span>
         </p>
 
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-          503 Service Unavailable
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white">
+          <span className="h-1.5 w-1.5 rounded-full bg-white" />
+          HTTP 503 • Service Unavailable
         </div>
 
-        <div className="mx-auto mt-4 flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-brand-400">
-          <Wrench size={20} />
+        <div className="mx-auto mt-4 flex h-12 w-12 items-center justify-center rounded-xl border-2 border-red-500 bg-red-950 text-red-400">
+          <Lock size={22} />
         </div>
 
-        <h3 className="mt-3 text-base font-extrabold text-white">
-          Service Temporarily Unavailable
+        <h3 className="mt-3 text-base font-black uppercase tracking-tight text-white">
+          Site Locked
         </h3>
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-red-400">
+          Maintenance Mode Active
+        </p>
 
-        <p className="mt-2 text-xs leading-5 text-slate-300">
+        <p className="mt-3 rounded-xl border border-red-500/30 bg-red-950/50 px-3 py-2 text-xs leading-5 text-red-50">
           {message ||
             "We're currently performing maintenance. Refreshing in 1–2 minutes."}
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-            <Clock3 size={11} className="text-brand-400" />
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[10px] font-bold uppercase text-red-200">
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-950 px-2.5 py-1">
+            <Clock3 size={10} className="text-red-400" />
             {durationMinutes ? `Auto-restore: ${durationMinutes} min` : "Refreshing in 1–2 min"}
           </span>
         </div>
 
-        <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-400 px-4 py-1.5 text-xs font-bold text-slate-950">
+        <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-white">
           <RefreshCw size={12} />
-          Retry
+          Retry Now
         </div>
       </div>
+
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-1"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(-45deg, #dc2626, #dc2626 10px, #1f0507 10px, #1f0507 20px)",
+        }}
+      />
     </div>
   );
 }

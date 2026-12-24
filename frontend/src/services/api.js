@@ -34,9 +34,9 @@ api.interceptors.response.use(
     const data = error.response?.data;
     const url = error.config?.url || "";
     const isPublicRequest =
-      url.startsWith("/results/current") ||
-      url.startsWith("/results/history") ||
-      url.startsWith("/locations");
+      url.includes("/results/current") ||
+      url.includes("/results/history") ||
+      url.includes("/locations");
 
     if (isPublicRequest && status === 503 && data?.maintenance) {
       window.dispatchEvent(
