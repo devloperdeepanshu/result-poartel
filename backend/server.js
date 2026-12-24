@@ -11,15 +11,26 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import locationRoutes from "./routes/locationRoutes.js";
 import resultRoutes from "./routes/resultRoutes.js";
+import maintenanceRoutes from "./routes/maintenanceRoutes.js";
 import publishDueResults from "./utils/publishDueResults.js";
+import { getEffectiveMaintenanceState } from "./utils/maintenance.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
-// Allowed frontend origins
+// Allowed frontend origins (public site + standalone admin control app)
+const extraOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
+  "http://localhost:3000",
   "http://localhost:3001",
+  "http://localhost:3002",
+  "http://localhost:5173",
   "https://a7satta.site",
+  ...extraOrigins,
 ];
 
 // CORS configuration — must come before API routes
@@ -54,6 +65,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/locations", locationRoutes);
 app.use("/api/results", resultRoutes);
+app.use("/api/maintenance", maintenanceRoutes);
 
 // Handle unknown routes
 app.use((req, res) => {
@@ -101,14 +113,21 @@ async function startServer() {
 
     await connectDB();
 
-    // Process scheduled results on startup
+    // Process scheduled results and clear any expired maintenance state on startup
     await publishDueResults();
+    await getEffectiveMaintenanceState();
 
-    // Process scheduled results periodically
+    // Process scheduled results and expired maintenance windows periodically
     const scheduler = setInterval(() => {
       publishDueResults().catch((error) => {
         console.error(
           "Scheduled result publishing failed:",
+          error.message
+        );
+      });
+      getEffectiveMaintenanceState().catch((error) => {
+        console.error(
+          "Maintenance expiry check failed:",
           error.message
         );
       });

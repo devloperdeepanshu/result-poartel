@@ -1,5 +1,6 @@
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
+import createMaintenanceMiddleware from "../middleware/maintenanceMiddleware.js";
 import {
   getPublicResults,
   getMonthlyHistory,
@@ -10,9 +11,9 @@ import {
 
 const router = express.Router();
 
-// Public endpoints never expose waiting numbers.
-router.get("/current", getPublicResults);
-router.get("/history", getMonthlyHistory);
+// Public endpoints never expose waiting numbers and return 503 during maintenance.
+router.get("/current", createMaintenanceMiddleware("current"), getPublicResults);
+router.get("/history", createMaintenanceMiddleware("history"), getMonthlyHistory);
 
 // Protected admin endpoints
 router.get("/admin", authMiddleware, getAdminResults);

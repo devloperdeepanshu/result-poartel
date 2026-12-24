@@ -1,5 +1,6 @@
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
+import createMaintenanceMiddleware from "../middleware/maintenanceMiddleware.js";
 import {
   getLocations,
   createLocation,
@@ -9,7 +10,7 @@ import {
 const router = express.Router();
 
 // Public list of active locations
-router.get("/", getLocations);
+router.get("/", createMaintenanceMiddleware("locations"), getLocations);
 
 // Admin-only location management
 router.post("/", authMiddleware, createLocation);
