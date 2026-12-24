@@ -1,7 +1,7 @@
 import SiteSettings, { ALLOWED_PATHS } from "../models/SiteSettings.js";
 
 const DEFAULT_MESSAGE =
-  "Server is down for priority maintenance. Restarting server in 1 min.";
+  "The server is temporarily unavailable. Please try again shortly.";
 
 function formatMaintenanceResponse(doc, active) {
   return {

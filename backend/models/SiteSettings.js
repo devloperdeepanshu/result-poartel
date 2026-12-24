@@ -17,7 +17,7 @@ const siteSettingsSchema = new mongoose.Schema(
     },
     message: {
       type: String,
-      default: "Server is down for priority maintenance. Restarting server in 1 min.",
+      default: "The server is temporarily unavailable. Please try again shortly.",
       trim: true,
       maxlength: 300,
     },

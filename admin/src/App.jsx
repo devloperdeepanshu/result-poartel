@@ -47,7 +47,7 @@ function App() {
 
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState(
-    "Server is down for priority maintenance. Restarting server in 1 min."
+    "The server is temporarily unavailable. Please try again shortly."
   );
   const [durationMinutes, setDurationMinutes] = useState("1");
   const [scope, setScope] = useState("all");
@@ -73,7 +73,7 @@ function App() {
         setActive(Boolean(m.active));
         setMessage(
           m.message ||
-            "Server is down for priority maintenance. Restarting server in 1 min."
+            "The server is temporarily unavailable. Please try again shortly."
         );
         setScope(m.scope === "selected" ? "selected" : "all");
         setAffectedPaths(
@@ -359,7 +359,7 @@ function App() {
                 maxLength={300}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Server is down for priority maintenance. Restarting server in 1 min."
+                placeholder="The server is temporarily unavailable. Please try again shortly."
                 className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-brand-400"
               />
               <p className="text-right text-[11px] text-slate-500">
