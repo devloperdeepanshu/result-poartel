@@ -4,6 +4,7 @@ import {
   getPublicMaintenanceStatus,
   getAdminMaintenanceStatus,
   updateMaintenanceSettings,
+  updateMaintenanceSchedule,
 } from "../controllers/maintenanceController.js";
 
 const router = express.Router();
@@ -14,5 +15,6 @@ router.get("/status", getPublicMaintenanceStatus);
 // Protected admin controls (never blocked)
 router.get("/admin", authMiddleware, getAdminMaintenanceStatus);
 router.put("/admin", authMiddleware, updateMaintenanceSettings);
+router.put("/admin/schedule", authMiddleware, updateMaintenanceSchedule);
 
 export default router;

@@ -1,6 +1,7 @@
 import {
   getEffectiveMaintenanceState,
   getRetryAfterSeconds,
+  runningScheduleWindow,
 } from "../utils/maintenance.js";
 import SiteSettings, { ALLOWED_PATHS } from "../models/SiteSettings.js";
 
@@ -34,6 +35,7 @@ export async function getAdminMaintenanceStatus(req, res) {
       maintenance: {
         ...state,
         updatedBy: doc?.updatedBy?.username || null,
+        schedule: doc?.schedule?.startAt ? doc.schedule : null,
       },
     });
   } catch (error) {
@@ -54,6 +56,7 @@ export async function updateMaintenanceSettings(req, res) {
       durationMinutes,
       scope,
       affectedPaths,
+      settingsOnly,
     } = req.body || {};
 
     if (typeof maintenanceEnabled !== "boolean") {
@@ -143,6 +146,17 @@ export async function updateMaintenanceSettings(req, res) {
       }
     }
 
+    if (settingsOnly === true) {
+      // "Save Settings" must not switch maintenance on or off.
+      delete update.maintenanceEnabled;
+      delete update.expiresAt;
+    } else if (!maintenanceEnabled) {
+      // Switching off also ends a scheduled window that is running now.
+      const current = await SiteSettings.findOne({ key: "global" });
+      const planned = runningScheduleWindow(current);
+      if (planned) update.scheduleSkipUntil = new Date(planned.end);
+    }
+
     const updated = await SiteSettings.findOneAndUpdate(
       { key: "global" },
       { $set: update },
@@ -150,14 +164,7 @@ export async function updateMaintenanceSettings(req, res) {
     ).populate("updatedBy", "username");
 
     const state = {
-      active: Boolean(updated.maintenanceEnabled),
-      maintenanceEnabled: Boolean(updated.maintenanceEnabled),
-      message: updated.message,
-      estimatedMinutes: updated.estimatedMinutes,
-      scope: updated.scope,
-      affectedPaths: updated.affectedPaths,
-      expiresAt: updated.expiresAt ? updated.expiresAt.toISOString() : null,
-      updatedAt: updated.updatedAt ? updated.updatedAt.toISOString() : null,
+      ...(await getEffectiveMaintenanceState()),
       updatedBy: updated.updatedBy?.username || null,
     };
 
@@ -184,5 +191,48 @@ export async function updateMaintenanceSettings(req, res) {
       success: false,
       message: "Could not update maintenance settings.",
     });
+  }
+}
+
+export async function updateMaintenanceSchedule(req, res) {
+  try {
+    const { enabled, startAt, durationMinutes, daily } = req.body || {};
+    const fail = (message) => res.status(400).json({ success: false, message });
+
+    if (typeof enabled !== "boolean") return fail("enabled must be a boolean.");
+
+    const update = {
+      "schedule.startAt": null,
+      scheduleSkipUntil: null,
+      updatedBy: req.admin._id,
+    };
+
+    if (enabled) {
+      const start = new Date(typeof startAt === "string" ? startAt : NaN);
+      if (Number.isNaN(start.getTime())) return fail("Choose a start date and time.");
+      if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1380) {
+        return fail("Duration must be between 1 minute and 23 hours.");
+      }
+      if (typeof daily !== "boolean") return fail("daily must be a boolean.");
+      if (!daily && start.getTime() + durationMinutes * 60000 <= Date.now()) {
+        return fail("That time has already passed.");
+      }
+
+      update["schedule.startAt"] = start;
+      update["schedule.durationMinutes"] = durationMinutes;
+      update["schedule.daily"] = daily;
+    }
+
+    await getEffectiveMaintenanceState(); // Ensures the settings document exists.
+    await SiteSettings.findOneAndUpdate({ key: "global" }, { $set: update });
+
+    console.log(
+      `[Maintenance] Schedule ${enabled ? "saved" : "removed"} by admin "${req.admin.username}"`
+    );
+
+    return getAdminMaintenanceStatus(req, res);
+  } catch (error) {
+    console.error("Failed to update maintenance schedule:", error.message);
+    return res.status(500).json({ success: false, message: "Could not save the schedule." });
   }
 }

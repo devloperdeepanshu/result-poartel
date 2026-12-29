@@ -13,6 +13,7 @@ import {
 import api, { clearToken, getToken } from "./services/api";
 import LoginView from "./components/LoginView";
 import MaintenancePreview from "./components/MaintenancePreview";
+import ScheduleCard from "./components/ScheduleCard";
 
 const PUBLIC_PAGES = [
   { path: "/", label: "Home (/)" },
@@ -46,6 +47,8 @@ function App() {
   const [saving, setSaving] = useState(false);
 
   const [active, setActive] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [schedule, setSchedule] = useState(null);
   const [message, setMessage] = useState(
     "The server is temporarily unavailable. Please try again shortly."
   );
@@ -71,6 +74,8 @@ function App() {
       const m = response.data?.maintenance;
       if (m) {
         setActive(Boolean(m.active));
+        setManual(Boolean(m.manual));
+        setSchedule(m.schedule || null);
         setMessage(
           m.message ||
             "The server is temporarily unavailable. Please try again shortly."
@@ -128,6 +133,52 @@ function App() {
     return () => window.clearInterval(timer);
   }, [active, expiresAt, loadStatus]);
 
+  // Keeps the status correct when a schedule starts or ends by itself.
+  // Only status is refreshed, so unsaved form edits are kept.
+  useEffect(() => {
+    if (!authenticated) return undefined;
+
+    const timer = window.setInterval(async () => {
+      try {
+        const m = (await api.get("/maintenance/admin")).data?.maintenance;
+        if (!m) return;
+        setActive(Boolean(m.active));
+        setManual(Boolean(m.manual));
+        setSchedule(m.schedule || null);
+        setExpiresAt(m.expiresAt || null);
+      } catch (error) {
+        if (error.response?.status === 401) handleUnauthorized();
+      }
+    }, 10000);
+
+    return () => window.clearInterval(timer);
+  }, [authenticated, handleUnauthorized]);
+
+  async function saveSchedule(payload) {
+    setFeedback(null);
+    setSaving(true);
+
+    try {
+      await api.put("/maintenance/admin/schedule", payload);
+      await loadStatus();
+      setFeedback({
+        type: "success",
+        text: payload.enabled ? "Schedule saved." : "Schedule removed.",
+      });
+    } catch (error) {
+      if (error.response?.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setFeedback({
+        type: "error",
+        text: error.response?.data?.message || "Could not save the schedule.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function togglePath(path) {
     setAffectedPaths((prev) => {
       if (prev.includes(path)) {
@@ -138,13 +189,14 @@ function App() {
     });
   }
 
-  async function submitUpdate(nextEnabled) {
+  async function submitUpdate(nextEnabled, settingsOnly = false) {
     setFeedback(null);
     setSaving(true);
 
     try {
       const payload = {
         maintenanceEnabled: nextEnabled,
+        settingsOnly,
         message: message.trim(),
         scope,
         affectedPaths,
@@ -161,6 +213,7 @@ function App() {
       const m = response.data?.maintenance;
       if (m) {
         setActive(Boolean(m.active));
+        setManual(Boolean(m.manual));
         setMessage(m.message);
         setScope(m.scope);
         setAffectedPaths(m.affectedPaths);
@@ -171,11 +224,12 @@ function App() {
 
       setFeedback({
         type: "success",
-        text:
-          response.data?.message ||
-          (nextEnabled
-            ? "Maintenance mode enabled."
-            : "Public website restored online."),
+        text: settingsOnly
+          ? "Settings saved."
+          : response.data?.message ||
+            (nextEnabled
+              ? "Maintenance mode enabled."
+              : "Public website restored online."),
       });
     } catch (error) {
       if (error.response?.status === 401) {
@@ -334,6 +388,8 @@ function App() {
           </button>
         </section>
 
+        <ScheduleCard schedule={schedule} saving={saving} onSave={saveSchedule} />
+
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.9fr]">
           {/* Controls form */}
           <section className="space-y-6 rounded-3xl border border-white/10 bg-slate-900 p-6">
@@ -447,7 +503,7 @@ function App() {
               <button
                 type="button"
                 disabled={loading || saving || !message.trim()}
-                onClick={() => submitUpdate(active)}
+                onClick={() => submitUpdate(manual, true)}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-slate-200 disabled:opacity-60"
               >
                 <Save size={16} />
