@@ -1,8 +1,9 @@
 import {
   getEffectiveMaintenanceState,
   getRetryAfterSeconds,
-  runningScheduleWindow,
+  listSchedules,
 } from "../utils/maintenance.js";
+import { randomUUID } from "node:crypto";
 import SiteSettings, { ALLOWED_PATHS } from "../models/SiteSettings.js";
 
 export async function getPublicMaintenanceStatus(req, res) {
@@ -35,7 +36,7 @@ export async function getAdminMaintenanceStatus(req, res) {
       maintenance: {
         ...state,
         updatedBy: doc?.updatedBy?.username || null,
-        schedule: doc?.schedule?.startAt ? doc.schedule : null,
+        schedules: listSchedules(doc),
       },
     });
   } catch (error) {
@@ -151,10 +152,8 @@ export async function updateMaintenanceSettings(req, res) {
       delete update.maintenanceEnabled;
       delete update.expiresAt;
     } else if (!maintenanceEnabled) {
-      // Switching off also ends a scheduled window that is running now.
-      const current = await SiteSettings.findOne({ key: "global" });
-      const planned = runningScheduleWindow(current);
-      if (planned) update.scheduleSkipUntil = new Date(planned.end);
+      // Switching off also ends any scheduled window that is running now.
+      update.scheduleOffAt = new Date();
     }
 
     const updated = await SiteSettings.findOneAndUpdate(
@@ -194,45 +193,66 @@ export async function updateMaintenanceSettings(req, res) {
   }
 }
 
-export async function updateMaintenanceSchedule(req, res) {
+const MAX_SCHEDULES = 5;
+
+function scheduleError(res, error) {
+  console.error("Failed to update maintenance schedules:", error.message);
+  return res.status(500).json({ success: false, message: "Could not save the schedule." });
+}
+
+export async function addMaintenanceSchedule(req, res) {
   try {
-    const { enabled, startAt, durationMinutes, daily } = req.body || {};
+    const { startAt, durationMinutes, daily } = req.body || {};
     const fail = (message) => res.status(400).json({ success: false, message });
 
-    if (typeof enabled !== "boolean") return fail("enabled must be a boolean.");
-
-    const update = {
-      "schedule.startAt": null,
-      scheduleSkipUntil: null,
-      updatedBy: req.admin._id,
-    };
-
-    if (enabled) {
-      const start = new Date(typeof startAt === "string" ? startAt : NaN);
-      if (Number.isNaN(start.getTime())) return fail("Choose a start date and time.");
-      if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1380) {
-        return fail("Duration must be between 1 minute and 23 hours.");
-      }
-      if (typeof daily !== "boolean") return fail("daily must be a boolean.");
-      if (!daily && start.getTime() + durationMinutes * 60000 <= Date.now()) {
-        return fail("That time has already passed.");
-      }
-
-      update["schedule.startAt"] = start;
-      update["schedule.durationMinutes"] = durationMinutes;
-      update["schedule.daily"] = daily;
+    const start = new Date(typeof startAt === "string" ? startAt : NaN);
+    if (Number.isNaN(start.getTime())) return fail("Choose a start date and time.");
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1380) {
+      return fail("Duration must be between 1 minute and 23 hours.");
+    }
+    if (typeof daily !== "boolean") return fail("daily must be a boolean.");
+    if (!daily && start.getTime() + durationMinutes * 60000 <= Date.now()) {
+      return fail("That time has already passed.");
     }
 
     await getEffectiveMaintenanceState(); // Ensures the settings document exists.
-    await SiteSettings.findOneAndUpdate({ key: "global" }, { $set: update });
+    const current = await SiteSettings.findOne({ key: "global" });
+    if (listSchedules(current).length >= MAX_SCHEDULES) {
+      return fail(`You can keep up to ${MAX_SCHEDULES} schedules. Remove one first.`);
+    }
 
-    console.log(
-      `[Maintenance] Schedule ${enabled ? "saved" : "removed"} by admin "${req.admin.username}"`
+    const item = {
+      id: randomUUID(),
+      startAt: start,
+      durationMinutes,
+      daily,
+      createdAt: new Date(),
+    };
+    await SiteSettings.findOneAndUpdate(
+      { key: "global" },
+      { $push: { schedules: item }, $set: { updatedBy: req.admin._id } }
     );
 
+    console.log(`[Maintenance] Schedule added by admin "${req.admin.username}"`);
     return getAdminMaintenanceStatus(req, res);
   } catch (error) {
-    console.error("Failed to update maintenance schedule:", error.message);
-    return res.status(500).json({ success: false, message: "Could not save the schedule." });
+    return scheduleError(res, error);
+  }
+}
+
+export async function removeMaintenanceSchedule(req, res) {
+  try {
+    const { id } = req.params;
+    const change =
+      id === "legacy"
+        ? { $set: { "schedule.startAt": null } }
+        : { $pull: { schedules: { id } } };
+
+    await SiteSettings.findOneAndUpdate({ key: "global" }, change);
+
+    console.log(`[Maintenance] Schedule removed by admin "${req.admin.username}"`);
+    return getAdminMaintenanceStatus(req, res);
+  } catch (error) {
+    return scheduleError(res, error);
   }
 }

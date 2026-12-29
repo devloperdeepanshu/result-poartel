@@ -46,14 +46,28 @@ const siteSettingsSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    // Maintenance planned in advance, once or every day.
+    // Maintenance planned in advance, each one-time or repeating daily.
+    schedules: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          startAt: { type: Date, required: true },
+          durationMinutes: { type: Number, required: true },
+          daily: { type: Boolean, default: false },
+          createdAt: { type: Date, required: true },
+        },
+      ],
+      default: [],
+    },
+    // Single schedule saved by the previous version; still honoured.
     schedule: {
       startAt: { type: Date, default: null },
       durationMinutes: { type: Number, default: 300 },
       daily: { type: Boolean, default: false },
     },
-    // Set when an admin switches off a scheduled window that is running.
-    scheduleSkipUntil: { type: Date, default: null },
+    // Last manual switch-off: windows already running then stay off.
+    scheduleOffAt: { type: Date, default: null },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Admin",

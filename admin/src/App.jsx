@@ -48,7 +48,7 @@ function App() {
 
   const [active, setActive] = useState(false);
   const [manual, setManual] = useState(false);
-  const [schedule, setSchedule] = useState(null);
+  const [schedules, setSchedules] = useState([]);
   const [message, setMessage] = useState(
     "The server is temporarily unavailable. Please try again shortly."
   );
@@ -75,7 +75,7 @@ function App() {
       if (m) {
         setActive(Boolean(m.active));
         setManual(Boolean(m.manual));
-        setSchedule(m.schedule || null);
+        setSchedules(m.schedules || []);
         setMessage(
           m.message ||
             "The server is temporarily unavailable. Please try again shortly."
@@ -144,7 +144,7 @@ function App() {
         if (!m) return;
         setActive(Boolean(m.active));
         setManual(Boolean(m.manual));
-        setSchedule(m.schedule || null);
+        setSchedules(m.schedules || []);
         setExpiresAt(m.expiresAt || null);
       } catch (error) {
         if (error.response?.status === 401) handleUnauthorized();
@@ -154,17 +154,21 @@ function App() {
     return () => window.clearInterval(timer);
   }, [authenticated, handleUnauthorized]);
 
-  async function saveSchedule(payload) {
+  async function changeSchedules(request, successText) {
     setFeedback(null);
     setSaving(true);
 
     try {
-      await api.put("/maintenance/admin/schedule", payload);
-      await loadStatus();
-      setFeedback({
-        type: "success",
-        text: payload.enabled ? "Schedule saved." : "Schedule removed.",
-      });
+      const response = await request();
+      const m = response.data?.maintenance;
+      if (m) {
+        setActive(Boolean(m.active));
+        setManual(Boolean(m.manual));
+        setSchedules(m.schedules || []);
+        setExpiresAt(m.expiresAt || null);
+      }
+      setFeedback({ type: "success", text: successText });
+      return true;
     } catch (error) {
       if (error.response?.status === 401) {
         handleUnauthorized();
@@ -172,7 +176,7 @@ function App() {
       }
       setFeedback({
         type: "error",
-        text: error.response?.data?.message || "Could not save the schedule.",
+        text: error.response?.data?.message || "Could not update schedules.",
       });
     } finally {
       setSaving(false);
@@ -388,7 +392,22 @@ function App() {
           </button>
         </section>
 
-        <ScheduleCard schedule={schedule} saving={saving} onSave={saveSchedule} />
+        <ScheduleCard
+          schedules={schedules}
+          saving={saving}
+          onAdd={(payload) =>
+            changeSchedules(
+              () => api.post("/maintenance/admin/schedules", payload),
+              "Schedule added."
+            )
+          }
+          onRemove={(id) =>
+            changeSchedules(
+              () => api.delete(`/maintenance/admin/schedules/${id}`),
+              "Schedule removed."
+            )
+          }
+        />
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.9fr]">
           {/* Controls form */}

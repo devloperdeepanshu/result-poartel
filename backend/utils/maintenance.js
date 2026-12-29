@@ -5,21 +5,56 @@ const DEFAULT_MESSAGE =
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// The scheduled window that covers `now` and has not been switched off.
-// A daily schedule repeats every 24 hours (India has no daylight saving time).
+const ms = (value) => (value ? new Date(value).getTime() : 0);
+
+// Every saved schedule that can still run (finished one-time ones are left out).
+export function listSchedules(doc, now = Date.now()) {
+  const items = [...(doc?.schedules ?? [])];
+  const old = doc?.schedule;
+
+  if (old?.startAt) {
+    items.push({
+      id: "legacy",
+      startAt: old.startAt,
+      durationMinutes: old.durationMinutes,
+      daily: old.daily,
+      createdAt: old.startAt,
+    });
+  }
+
+  return items
+    .filter((item) => item.daily || ms(item.startAt) + item.durationMinutes * 60000 > now)
+    .map(({ id, startAt, durationMinutes, daily, createdAt }) => ({
+      id,
+      startAt,
+      durationMinutes,
+      daily,
+      createdAt,
+    }));
+}
+
+// The running windows merged into one, or null. A daily schedule repeats every
+// 24 hours (India has no daylight saving time).
 export function runningScheduleWindow(doc, now = Date.now()) {
-  if (!doc?.schedule?.startAt) return null;
+  const offAt = ms(doc?.scheduleOffAt);
+  let merged = null;
 
-  let start = new Date(doc.schedule.startAt).getTime();
-  if (now < start) return null;
-  if (doc.schedule.daily) start += Math.floor((now - start) / DAY_MS) * DAY_MS;
+  for (const item of listSchedules(doc, now)) {
+    let start = ms(item.startAt);
+    if (now < start) continue;
+    if (item.daily) start += Math.floor((now - start) / DAY_MS) * DAY_MS;
 
-  const end = start + doc.schedule.durationMinutes * 60000;
-  const skippedUntil = doc.scheduleSkipUntil
-    ? new Date(doc.scheduleSkipUntil).getTime()
-    : 0;
+    const end = start + item.durationMinutes * 60000;
+    // A window that had already begun when an admin switched off stays off.
+    if (now >= end || Math.max(start, ms(item.createdAt)) <= offAt) continue;
 
-  return now < end && skippedUntil < end ? { start, end } : null;
+    merged = {
+      start: merged ? Math.min(merged.start, start) : start,
+      end: merged ? Math.max(merged.end, end) : end,
+    };
+  }
+
+  return merged;
 }
 
 // Manual switch and schedule combined: either one turns maintenance on.
